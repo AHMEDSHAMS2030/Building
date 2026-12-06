@@ -328,7 +328,7 @@ function app_() {
 function doGet(e) {
   const hk = e && e.parameter ? e.parameter.h : null;
   if (hk) {
-    const hp = /^[A-Za-z0-9_-]{16,64}$/.test(hk) ? ((pub_().helpers || {})[hk] || null) : null;
+    const hp = /^[A-Za-z0-9_-]{12,64}$/.test(hk) ? ((pub_().helpers || {})[hk] || null) : null;
     if (!hp) {
       return HtmlService.createHtmlOutput(PAGE_BAD)
         .setTitle('الرابط غير صالح')
@@ -347,7 +347,7 @@ function doGet(e) {
   if (!r) return app_();
 
   let data = null;
-  if (/^[A-Za-z0-9_-]{16,64}$/.test(r)) {
+  if (/^[A-Za-z0-9_-]{12,64}$/.test(r)) {
     const p = pub_();
     data = (p.pages || {})[r] || null;
   }
@@ -368,6 +368,14 @@ function doPost(e) {
   let responseObj = null;
   try {
     const b = JSON.parse(e.postData.contents);
+    if (b.action === 'resident') {
+      const rk = String(b.r || '');
+      if (!/^[A-Za-z0-9_-]{12,64}$/.test(rk)) return out_({ ok: false, error: 'الرابط غير صالح' });
+      const data = (pub_().pages || {})[rk] || null;
+      if (!data) return out_({ ok: false, error: 'الرابط غير صالح أو تم إيقافه' });
+      return out_({ ok: true, d: data });
+    }
+
     let role = null;
     if (b.action !== 'hadd') {
       role = getAuthRole_(b.token);
@@ -416,7 +424,7 @@ function doPost(e) {
       responseObj = { ok: true, kept: Math.min(files.length, KEEP_BACKUPS) };
     } else if (b.action === 'hadd') {
       const hk = String(b.h || '');
-      if (!/^[A-Za-z0-9_-]{16,64}$/.test(hk)) throw new Error('رابط غير صالح');
+      if (!/^[A-Za-z0-9_-]{12,64}$/.test(hk)) throw new Error('رابط غير صالح');
       const pb = pub_();
       const hp = (pb.helpers || {})[hk];
       if (!hp) throw new Error('رابط غير صالح أو تم إيقافه');
@@ -469,7 +477,7 @@ function doPost(e) {
       const keys = Object.keys(b.pages || {});
       if (keys.length > 200) throw new Error('عدد الصفحات كبير');
       keys.forEach(function (k) {
-        if (/^[A-Za-z0-9_-]{16,64}$/.test(k)) {
+        if (/^[A-Za-z0-9_-]{12,64}$/.test(k)) {
           const d = b.pages[k];
           d.ts = Date.now();
           if (JSON.stringify(d).length < 60000) pages[k] = d;
@@ -479,7 +487,7 @@ function doPost(e) {
       const helpers = {};
       const hin = b.helpers || {};
       Object.keys(hin).slice(0, 20).forEach(function (k) {
-        if (!/^[A-Za-z0-9_-]{16,64}$/.test(k)) return;
+        if (!/^[A-Za-z0-9_-]{12,64}$/.test(k)) return;
         const x = hin[k];
         if (!x || typeof x.name !== 'string') return;
         const cats = (Array.isArray(x.cats) ? x.cats : []).slice(0, 12).map(function (c) { return String(c).slice(0, 30); });

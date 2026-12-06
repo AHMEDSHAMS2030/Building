@@ -624,7 +624,7 @@ function remindMsg(f,lvl){
   const head=n===0?'📌 *تذكير ودي بالسداد الشهري للعمارة*:':n===1?'⚠️ *تذكير ثانٍ بالسداد الشهري للعمارة* (نرجو السداد في أقرب وقت):':'🔔 *تذكير نهائي بالمتأخرات المستحقة للعمارة* (نرجو سرعة التسوية):';
   const ip=instapayNo();
   const pay=ip?`\n\n💳 *طرق السداد*:  \nعن طريق *Instapay* على الرقم:  \n*${ip}*`:'';
-  return `*السلام عليكم ورحمة الله وبركاته*\n\n${head}\n\n${line}${pay}\n\nجزاكم الله خيرًا على التعاون.`;
+  const lk=f.link?`\n\n🔗 *لمتابعة حسابك وتفاصيل الشهور*:\n${linkOf(f)}`:'';return `*السلام عليكم ورحمة الله وبركاته*\n\n${head}\n\n${line}${pay}${lk}\n\nجزاكم الله خيرًا على التعاون.`;
 }
 function openReminders(){
   const body=()=>{const A=remList();return `<div class="kpi" style="margin:6px 0"><div class="l">المطلوب تذكير به</div><div class="v ${A.total>0?'neg':'pos'}">${money(A.total)}</div><div class="s">${A.list.length} شقة | التحصيل كل شهرين، فالمطلوب حتى ${esc(mlabel(A.upTo))}</div></div>
@@ -838,7 +838,7 @@ function openProjIn(p,no){
   const q=s=>m.el.querySelector(s),def=()=>{const x=rows.find(r=>r.f.no===Number(q('#iF').value));q('#iA').value=x&&x.rem>0?x.rem:''};
   q('#iF').onchange=def;def();
   const save1=()=>{const a=num(q('#iA').value);if(!(a>0)){q('#iE').textContent='أدخل مبلغاً صحيحاً.';return}if(!q('#iD').value){q('#iE').textContent='اختر التاريخ.';return}
-    const fn=Number(q('#iF').value),dd=q('#iD').value;mutate(()=>db.txns.push({id:uid(),kind:'proj_in',projId:p.id,flat:fn,amount:a,date:dd,note:q('#iN').value.trim(),ord:nextOrd()}),`تم تسجيل مساهمة ${fmt(a)} ج في ${p.name}`);m.close();const ff=flatBy(fn),st2=pjStats(projBy(p.id)),x2=st2.rows.find(r=>r.f.no===fn);setTimeout(()=>offerReceipt(ff,`السلام عليكم ${ff.name?'أستاذ/ة '+ff.name:'ساكن/ة شقة '+ff.no}،\nتم استلام ${fmt(a)} جنيه بتاريخ ${dd} مساهمة في مشروع "${p.name}" (شقة ${ff.no}).\n`+(x2&&x2.rem>0?`المتبقي عليكم: ${fmt(x2.rem)} ج.\n`:'تم سداد حصتكم كاملة.\n')+'شكراً لكم.','إيصال مساهمة'),0)};
+    const fn=Number(q('#iF').value),dd=q('#iD').value;mutate(()=>db.txns.push({id:uid(),kind:'proj_in',projId:p.id,flat:fn,amount:a,date:dd,note:q('#iN').value.trim(),ord:nextOrd()}),`تم تسجيل مساهمة ${fmt(a)} ج في ${p.name}`);m.close();const ff=flatBy(fn),st2=pjStats(projBy(p.id)),x2=st2.rows.find(r=>r.f.no===fn);setTimeout(()=>offerReceipt(ff,`السلام عليكم ${ff.name?'أستاذ/ة '+ff.name:'ساكن/ة شقة '+ff.no}،\nتم استلام ${fmt(a)} جنيه بتاريخ ${dd} مساهمة في مشروع "${p.name}" (شقة ${ff.no}).\n`+(x2&&x2.rem>0?`المتبقي عليكم: ${fmt(x2.rem)} ج.\n`:'تم سداد حصتكم كاملة.\n')+(ff.link?`لمتابعة حسابك:\n${linkOf(ff)}\n`:'')+'شكراً لكم.','إيصال مساهمة'),0)};
   q('#iOk').onclick=save1;m.el.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save1()}});
 }
 function openProjOut(p){
@@ -1070,7 +1070,7 @@ function stmtMsg(f){
 }
 function receiptMsg(f,a,months,date){
   const s=flatSummary(f,remUpTo()),bn=db.name||'العمارة',ms=[...new Set(months)].sort().map(mlabel).join('، ');
-  return `السلام عليكم ${f.name?'أستاذ/ة '+f.name:'ساكن/ة شقة '+f.no}،\nتم استلام ${fmt(a)} جنيه بتاريخ ${date} عن ${ms} (شقة ${f.no}، ${bn}).\n`+(s.due>0?`المتبقي عليكم: ${fmt(s.due)} ج.\n`:'حسابكم خالص. ')+'شكراً لكم.';
+  return `السلام عليكم ${f.name?'أستاذ/ة '+f.name:'ساكن/ة شقة '+f.no}،\nتم استلام ${fmt(a)} جنيه بتاريخ ${date} عن ${ms} (شقة ${f.no}، ${bn}).\n`+(s.due>0?`المتبقي عليكم: ${fmt(s.due)} ج.\n`:'حسابكم خالص. ')+(f.link?`لمتابعة كشف حسابك:\n${linkOf(f)}\n`:'')+'شكراً لكم.';
 }
 function offerReceipt(f,text,title){
   if(RO||!f||!f.phone||db.settings.autoReceipt===false)return;
@@ -1464,7 +1464,7 @@ function bindDrive(){
 
 /* ---------- Resident links (personal page, no password) ---------- */
 let publishing=false;
-function newSecret(){const a=new Uint8Array(18);(window.crypto||window.msCrypto).getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function newSecret(){const a=new Uint8Array(12);(window.crypto||window.msCrypto).getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function residentData(f){
   const cur=curYm(),s=flatSummary(f,cur);
   return{b:db.name||'حسابات العمارة',no:f.no,name:f.name||'',rate:expected(f,cur),cur:mlabel(cur),exp:s.exp,paid:r2(s.paid+s.adv),due:s.due,adv:s.adv,
@@ -1492,7 +1492,7 @@ async function maybePublish(force){
   catch(e){sync.pubErr=e.message}
   finally{publishing=false;persistSync()}
 }
-const linkOf=f=>`${driveCfg().url}?r=${f.link}`;
+const linkOf=f=>{const base=/^https?:/.test(location.protocol)&&!/script\.google\.com|googleusercontent\.com/.test(location.hostname)?location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,''):'';return base?`${base}r.html?k=${f.link}`:`${driveCfg().url}?r=${f.link}`};
 function waNumber(p){let d=digits(p).replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='2'+d;return d}
 function waMsg(f){return `مرحباً ${f.name||''}، هذا رابط كشف حساب شقتك (شقة ${f.no}) في ${db.name||'العمارة'}:\n${linkOf(f)}\nيتحدث الكشف تلقائياً، احتفظ بالرابط ولا تشاركه مع غيرك.`}
 function linksCard(){

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أمين العمارة — كشف حسابك</title>
+
+<!-- إعدادات معاينة واتساب (عدّل USERNAME و REPO باسم حسابك والمستودع على GitHub) -->
+<meta property="og:title" content="أمين العمارة — كشف حسابك">
+<meta property="og:description" content="تابع حالة اشتراكاتك الشهرية والمتأخرات المحدّثة لحظياً.">
+<meta property="og:image" content="https://USERNAME.github.io/REPO/logo.png">
+<meta property="og:image:width" content="180">
+<meta property="og:image:height" content="180">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#115e59">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f1;color:#0f172a;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.w{max-width:480px;margin:0 auto;padding:12px 14px 28px}
+.h{background:linear-gradient(135deg,#115e59,#0f766e);color:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 4px 14px rgba(17,94,89,.18);display:flex;align-items:center;gap:12px}
+.h img{width:46px;height:46px;border-radius:12px;background:#fff;padding:3px;flex:none}
+.h h1{margin:0;font-size:1.12rem;font-weight:800}
+.h p{margin:3px 0 0;opacity:.9;font-size:.86rem}
+.hero{border-radius:16px;padding:18px 16px;margin:14px 0 12px;text-align:center}
+.hero.due{background:#fef2f2;border:2px solid #f87171;box-shadow:0 4px 14px rgba(220,38,38,.1)}
+.hero.due .lbl{font-size:.9rem;font-weight:700;color:#991b1b}
+.hero.due .amt{font-size:2.35rem;font-weight:900;color:#dc2626;line-height:1.2;margin:6px 0 4px}
+.hero.due .sub{display:inline-block;background:#fee2e2;color:#991b1b;padding:3px 12px;border-radius:99px;font-size:.8rem;font-weight:700;margin-top:4px}
+.hero.ok{background:#ecfdf5;border:2px solid #6ee7b7}
+.hero.ok .lbl{font-size:1.1rem;font-weight:800;color:#065f46}
+.hero.ok .sub{font-size:.84rem;color:#047857;margin-top:4px}
+.strip{display:flex;gap:10px;margin-bottom:14px}
+.strip .box{flex:1;background:#fff;border:1px solid #d8e2df;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.strip .box small{color:#526071;font-size:.84rem;font-weight:600}
+.strip .box b{font-size:1.05rem;color:#0f172a}
+.l{background:#fff;border:1px solid #d8e2df;border-radius:14px;overflow:hidden;margin-top:12px}
+.l h2{font-size:.95rem;margin:0;padding:11px 14px;background:#f8faf9;border-bottom:1px solid #e2eae7;display:flex;justify-content:space-between;align-items:center}
+.l h2 .cnt{font-size:.78rem;color:#b91c1c;background:#fee2e2;padding:2px 9px;border-radius:99px;font-weight:700}
+.r{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid #eef2f1;border-right:4px solid transparent}
+.r:last-child{border-bottom:0}
+.r .info{flex:1;min-width:0}
+.r .m{font-weight:700;font-size:.94rem;display:block}
+.r .a{font-size:.8rem;color:#526071}
+.bd{padding:3px 10px;border-radius:99px;font-size:.75rem;font-weight:800;white-space:nowrap}
+.r.row-bad{background:#fef2f2;border-right-color:#dc2626}.r.row-bad .m{color:#991b1b}.r.row-bad .a{color:#b91c1c;font-weight:700}.bd.bad{background:#dc2626;color:#fff}
+.r.row-part{background:#fff7ed;border-right-color:#ea580c}.r.row-part .m{color:#9a3412}.r.row-part .a{color:#c2410c;font-weight:700}.bd.part{background:#ea580c;color:#fff}
+.r.row-ok{border-right-color:#10b981}.bd.ok{background:#e6f5ec;color:#15803d}.bd.adv{background:#e6f3fb;color:#0369a1}.bd.fut{background:#eef1f5;color:#526071}
+.bar{height:8px;background:#e6ebf1;border-radius:9px;overflow:hidden;margin:8px 14px}.bar i{display:block;height:100%;background:#0f766e}
+.a2{padding:0 14px 12px;font-size:.8rem;color:#526071}
+.f{text-align:center;color:#64748b;font-size:.78rem;margin:16px 0 0}
+.n{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.msg{background:#fff;border:1px solid #d8e2df;border-radius:16px;padding:28px 18px;text-align:center;margin-top:24px}
+.msg h2{margin:0 0 6px;font-size:1.05rem}.msg p{margin:0;color:#526071;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="msg"><h2>جاري تحميل كشف الحساب...</h2><p>لحظة واحدة</p></div>
+</div>
+<script>
+// ضع هنا رابط Web App الخاص بمشروع Google Apps Script (ينتهي بـ /exec)
+const API_URL = 'https://script.google.com/macros/s/YOUR_DEPLOY_ID/exec';
+
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function n(x){return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})}
+function showErr(title,sub){
+  var w=document.getElementById('w');w.innerHTML='';
+  var m=el('div','msg');m.appendChild(el('h2','',title));m.appendChild(el('p','',sub));w.appendChild(m);
+}
+function render(D){
+  var w=document.getElementById('w');w.innerHTML='';
+  var h=el('div','h');
+  var img=el('img');img.src='logo.png';img.alt='أمين العمارة';h.appendChild(img);
+  var ht=el('div');ht.appendChild(el('h1','',D.b||'أمين العمارة'));
+  ht.appendChild(el('p','','شقة '+D.no+(D.name?' - '+D.name:'')+' | حتى '+D.cur));
+  h.appendChild(ht);w.appendChild(h);
+
+  var lateCount=(D.rows||[]).filter(function(r){return r.s==='bad'||r.s==='part'}).length;
+  var hero=el('div','hero '+(D.due>0?'due':'ok'));
+  if(D.due>0){
+    hero.appendChild(el('div','lbl','المبلغ المتأخر المطلوب سداده'));
+    var amt=el('div','amt');amt.appendChild(el('span','n',n(D.due)));amt.appendChild(document.createTextNode(' ج'));hero.appendChild(amt);
+    if(lateCount>0)hero.appendChild(el('div','sub',lateCount===1?'عن شهر واحد متأخر':lateCount===2?'عن شهرين متأخرين':'عن '+lateCount+' شهور متأخرة'));
+  }else{
+    hero.appendChild(el('div','lbl','✓ حسابك خالص'));
+    hero.appendChild(el('div','sub','لا توجد أي متأخرات حتى '+D.cur));
+  }
+  w.appendChild(hero);
+
+  var strip=el('div','strip');
+  var b1=el('div','box');b1.appendChild(el('small','','الاشتراك الشهري'));b1.appendChild(el('b','n',n(D.rate)+' ج'));strip.appendChild(b1);
+  if(D.adv>0){var b2=el('div','box');b2.appendChild(el('small','','مدفوع مقدماً'));b2.appendChild(el('b','n',n(D.adv)+' ج'));strip.appendChild(b2)}
+  w.appendChild(strip);
+
+  var L=el('div','l');
+  var lh=el('h2','');lh.appendChild(el('span','','تفصيل الأشهر'));
+  if(lateCount>0)lh.appendChild(el('span','cnt',lateCount+' متأخر'));L.appendChild(lh);
+  var T={ok:'مسدد',part:'جزئي',bad:'متأخر',adv:'مقدماً',fut:'قادم'};
+  (D.rows||[]).forEach(function(r){
+    var row=el('div','r row-'+r.s);
+    var info=el('div','info');info.appendChild(el('span','m',r.m));
+    var rem=Math.max(0,Math.round((r.e-r.p)*100)/100);
+    var sub=r.s==='bad'?('مطلوب سداده: '+n(rem)+' ج'):r.s==='part'?('دُفع '+n(r.p)+' ج — المتبقي '+n(rem)+' ج'):('المدفوع '+n(r.p)+' ج');
+    info.appendChild(el('span','a',sub));row.appendChild(info);
+    row.appendChild(el('span','bd '+r.s,T[r.s]||''));L.appendChild(row);
+  });
+  w.appendChild(L);
+  if(D.more)w.appendChild(el('div','a2','يعرض الكشف آخر 12 شهراً فقط. المبلغ المتأخر أعلاه يشمل كل الفترة.'));
+
+  (D.pj||[]).forEach(function(p){
+    var c=el('div','l');c.appendChild(el('h2','','مشروع: '+p.n));
+    function prow(a,b,k){var r=el('div','r');var inf=el('div','info');inf.appendChild(el('span','m',a));r.appendChild(inf);r.appendChild(el('span','bd '+(k||'fut'),b));c.appendChild(r)}
+    prow('حصتك',n(p.share)+' ج');prow('دفعت',n(p.paid)+' ج',p.paid>0?'ok':'fut');prow('المتبقي عليك',p.rem>0?n(p.rem)+' ج':'مسدد',p.rem>0?'bad':'ok');
+    var pc=p.tgt>0?Math.min(100,Math.round(p.col/p.tgt*100)):0;var bar=el('div','bar');var i=el('i');i.style.width=pc+'%';bar.appendChild(i);c.appendChild(bar);
+    c.appendChild(el('div','a2','تم تجميع '+n(p.col)+' ج من '+n(p.tgt)+' ج ('+pc+'%) | المصروف '+n(p.sp)+' ج'));
+    w.insertBefore(c,L);
+  });
+  w.appendChild(el('div','f','آخر تحديث: '+new Date(D.ts).toLocaleString('ar-EG')+' | لأي استفسار تواصل مع إدارة العمارة'));
+}
+
+(function(){
+  var q=new URLSearchParams(location.search);
+  var key=q.get('k')||q.get('r')||'';
+  if(!/^[A-Za-z0-9_-]{12,64}$/.test(key)){showErr('الرابط غير صالح','تأكد من فتح الرابط الكامل المرسل من إدارة العمارة.');return}
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+/.test(API_URL)||API_URL.indexOf('YOUR_DEPLOY_ID')>=0){showErr('لم يتم ضبط رابط الخادم','يرجى وضع رابط Apps Script في API_URL داخل ملف r.html.');return}
+  fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'resident',r:key}),redirect:'follow'})
+    .then(function(res){return res.json()})
+    .then(function(j){if(!j||!j.ok||!j.d)throw new Error((j&&j.error)||'الرابط غير صالح أو تم إيقافه');render(j.d)})
+    .catch(function(e){showErr('تعذر تحميل الكشف',(e&&e.message)||'تحقق من الاتصال بالإنترنت وأعد المحاولة.')});
+})();
+</script>
+</body>
+</html>
