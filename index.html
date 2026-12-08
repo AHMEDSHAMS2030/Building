@@ -702,7 +702,8 @@ function vCust(v){
   $('#cOne').onclick=()=>openCustItems([{amount:'',note:'',cat:'أخرى',date:today(),kind:'out',on:true}],defHolder(),true);
   $('#cParse').onclick=()=>{const it=parseWA($('#cPaste').value);if(!it.length){toast('لم أجد مبالغ في النص. اكتب مبلغاً في كل رسالة.',false,true);return}openCustItems(it,defHolder(),false)};
 }
-function helperUrl(n){const sec=helperLinks()[n],c=driveCfg();return sec&&c.url?`${c.url}?h=${sec}`:''}
+function ghBase(){return /^https?:/.test(location.protocol)&&!/script\.google\.com|googleusercontent\.com/.test(location.hostname)?location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,''):''}
+function helperUrl(n){const sec=helperLinks()[n],c=driveCfg(),b=ghBase();return !sec?'':b?`${b}h.html?k=${sec}`:(c.url?`${c.url}?h=${sec}`:'')}
 function helperBox(n){
   if(!sync||RO)return `<div class="mut" style="font-size:.8rem;margin-top:8px">اربط المشاركة من الإعدادات لإنشاء رابط يسجّل منه المساعد مصروفاته بنفسه.</div>`;
   const u=helperUrl(n);
@@ -1422,7 +1423,7 @@ function driveCard(){
    <div class="mut" style="font-size:.82rem;margin-bottom:8px">بيانات مشتركة بين أجهزة المسؤولين (تسجيل وتعديل) مع دعم كلمة سر للقراءة فقط. السكان لا يحتاجون أي إعداد: لكل ساكن رابط خاص من قسم "روابط السكان" أدناه. يتحدث كل جهاز تلقائياً كل نصف دقيقة مع نسخ احتياطي تلقائي في Drive (آخر 30 نسخة).</div>
    ${sync&&sync.pending.length?`<div class="alert info">${sync.pending.length} عملية معلّقة بانتظار الرفع.</div>`:''}
    <label class="f" for="dCodeIn">لصق رمز ربط (اختياري)</label><div class="row"><input id="dCodeIn" class="grow" dir="ltr" placeholder="الصق الرمز الذي أرسله لك المسؤول"><button class="btn" id="dCodeUse" type="button">استخدام</button></div>
-   <label class="f" for="dUrl">رابط Web App</label><input id="dUrl" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(c.url||'')}">
+   <label class="f" for="dUrl">رابط Web App</label><div class="row"><input id="dUrl" class="grow" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(c.url||'')}"><button class="btn sm p" id="dPasteUrl" type="button">لصق واستبدال</button><button class="btn sm" id="dClearUrl" type="button">مسح</button></div>
    <label class="f" for="dTok">كلمة السر (ADMIN_TOKEN أو VIEW_TOKEN)</label><input id="dTok" type="password" dir="ltr" autocomplete="off" value="${esc(c.token||'')}">
    <label class="f" for="dWho">اسمك (يظهر في سجل العمليات)</label><input id="dWho" value="${esc(c.who||'')}" placeholder="مثال: أحمد">
    <div class="err" id="dErr" role="alert"></div>
@@ -1439,6 +1440,8 @@ function driveCard(){
 }
 function bindDrive(){
   const rd=()=>({url:$('#dUrl').value.trim(),token:$('#dTok').value.trim(),who:$('#dWho').value.trim(),viewToken:''});
+  $('#dClearUrl').onclick=()=>{const u=$('#dUrl');u.value='';u.focus();toast('تم مسح الرابط القديم')};
+  $('#dPasteUrl').onclick=async()=>{const u=$('#dUrl');try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no');const t=(await navigator.clipboard.readText()||'').trim();if(!t){u.value='';u.focus();toast('الحافظة فارغة — تم مسح الرابط القديم',false,true);return}u.value=t;$('#dErr').textContent='';toast('تم مسح الرابط القديم ولصق الجديد')}catch(e){u.value='';u.focus();toast('تم مسح الرابط القديم — اضغط لصق (Paste) الآن')}};
   $('#dCodeUse').onclick=()=>{try{const o=decCode($('#dCodeIn').value);$('#dUrl').value=o.u||'';$('#dTok').value=o.t||'';$('#dErr').textContent='تم تعبئة البيانات، أدخل اسمك ثم اضغط "ربط وتجربة".'}catch(e){$('#dErr').textContent='الرمز غير صالح.'}};
   const off=$('#dOff');if(off)off.onclick=()=>confirmBox('قطع الاتصال','سيتوقف التحديث التلقائي والمشاركة على هذا الجهاز، وتبقى نسخة من البيانات عليه. العمليات المعلّقة غير المرفوعة ('+(sync?sync.pending.length:0)+') ستضيع من المشاركة.','قطع الاتصال',()=>{lsSet(DKEY,'{}');try{localStorage.removeItem(SK)}catch(e){}sync=null;RO=false;undoStack=[];render();toast('تم قطع الاتصال، البيانات محفوظة محلياً')});
   const nw=$('#dNow');if(nw)nw.onclick=()=>syncCycle(true);
@@ -1474,11 +1477,11 @@ function residentData(f){
 }
 function helperLinks(){return db.settings.helperLinks||{}}
 function helpersMap(){
-  const m={},st=custStats(),hl=helperLinks();
+  const m={},st=custStats(),hl=helperLinks(),c=calc();
   for(const n of Object.keys(hl)){
     const x=st[n]||{given:0,spent:0,bal:0};
     const items=db.txns.filter(t=>t.kind==='cust_out'&&(t.holder||'المساعد')===n).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.ord-a.ord).slice(0,15).map(t=>({d:t.date||'',n:t.note||'',a:t.amount,c:t.cat||''}));
-    m[hl[n]]={b:db.name||'حسابات العمارة',name:n,given:x.given,spent:x.spent,bal:x.bal,items,cats:CUST_CATS};
+    m[hl[n]]={b:db.name||'حسابات العمارة',name:n,given:x.given,spent:x.spent,bal:x.bal,bBal:c.genBal,lBal:c.liftBal,tBal:c.total,items,cats:CUST_CATS};
   }
   return m;
 }
@@ -1492,7 +1495,7 @@ async function maybePublish(force){
   catch(e){sync.pubErr=e.message}
   finally{publishing=false;persistSync()}
 }
-const linkOf=f=>{const base=/^https?:/.test(location.protocol)&&!/script\.google\.com|googleusercontent\.com/.test(location.hostname)?location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,''):'';return base?`${base}r.html?k=${f.link}`:`${driveCfg().url}?r=${f.link}`};
+const linkOf=f=>{const b=ghBase();return b?`${b}r.html?k=${f.link}`:`${driveCfg().url}?r=${f.link}`};
 function waNumber(p){let d=digits(p).replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='2'+d;return d}
 function waMsg(f){return `مرحباً ${f.name||''}، هذا رابط كشف حساب شقتك (شقة ${f.no}) في ${db.name||'العمارة'}:\n${linkOf(f)}\nيتحدث الكشف تلقائياً، احتفظ بالرابط ولا تشاركه مع غيرك.`}
 function linksCard(){

@@ -133,8 +133,10 @@ const HPAGE = [
   "}).catch(function(e){msg=null;b.disabled=false;b.textContent='تسجيل المصروف';m.className='m er';m.textContent='لم يتم الحفظ: '+(e&&e.message?e.message:'تحقق من الاتصال')+'. أعد المحاولة، ولن يتكرر المصروف.'})};",
   "var L=el('div','card');L.appendChild(el('h2','','آخر المصروفات'));",
   "if(!D.items.length)L.appendChild(el('div','','لا توجد مصروفات بعد'));",
-  "D.items.forEach(function(it){var r=el('div','r');var t=el('div','t',it.n);t.appendChild(el('small','',it.d+' | '+it.c));r.appendChild(t);r.appendChild(el('b','','-'+n(it.a)));L.appendChild(r)});w.appendChild(L)}",
-  "draw();",
+  "D.items.forEach(function(it){var r=el('div','r');var t=el('div','t',it.n);t.appendChild(el('small','',it.d+' | '+it.c));r.appendChild(t);r.appendChild(el('b','','-'+n(it.a)));L.appendChild(r)});w.appendChild(L);",
+  "if(typeof D.bBal==='number'){var tb=el('button','',showBal?'إخفاء أرصدة العمارة والمصعد':'عرض رصيد العمارة والمصعد');tb.type='button';tb.style.cssText='background:#fff;color:#115e59;border:1.5px solid #0f766e;margin-top:12px';tb.onclick=function(){showBal=!showBal;draw()};w.appendChild(tb);",
+  "if(showBal){var bc=el('div','card');bc.appendChild(el('h2','','أرصدة العمارة (للاطلاع فقط)'));var bk=el('div','k');[['رصيد العمارة',D.bBal,D.bBal<0?'neg':'pos'],['رصيد المصعد',D.lBal||0,(D.lBal||0)<0?'neg':'pos'],['الإجمالي',D.tBal!=null?D.tBal:(D.bBal+(D.lBal||0)),'']].forEach(function(x){var c=el('div','c');c.appendChild(el('small','',x[0]));c.appendChild(el('b',x[2],n(x[1])+' ج'));bk.appendChild(c)});bc.appendChild(bk);w.appendChild(bc)}}}",
+  "var showBal=false;draw();",
   "<\/script></body></html>"
 ].join('\n');
 
@@ -377,6 +379,13 @@ function doPost(e) {
       if (!data) return out_({ ok: false, error: 'الرابط غير صالح أو تم إيقافه' });
       return out_({ ok: true, d: data });
     }
+    if (b.action === 'hget') {
+      const hk = String(b.h || '');
+      if (!/^[A-Za-z0-9_-]{12,64}$/.test(hk)) return out_({ ok: false, error: 'الرابط غير صالح' });
+      const hp = (pub_().helpers || {})[hk] || null;
+      if (!hp) return out_({ ok: false, error: 'الرابط غير صالح أو تم إيقافه' });
+      return out_({ ok: true, d: hp });
+    }
 
     let role = null;
     if (b.action !== 'hadd') {
@@ -464,6 +473,8 @@ function doPost(e) {
 
         hp.spent = Math.round((hp.spent + amount) * 100) / 100;
         hp.bal = Math.round((hp.given - hp.spent) * 100) / 100;
+        if (typeof hp.bBal === 'number') hp.bBal = Math.round((hp.bBal - amount) * 100) / 100;
+        if (typeof hp.tBal === 'number') hp.tBal = Math.round((hp.tBal - amount) * 100) / 100;
         hp.items.unshift({ d: date, n: note, a: amount, c: cat });
         hp.items = hp.items.slice(0, 15);
         hp.dayCount = { d: date, c: dc.c + 1 };
@@ -500,6 +511,9 @@ function doPost(e) {
           given: Number(x.given) || 0,
           spent: Number(x.spent) || 0,
           bal: Number(x.bal) || 0,
+          bBal: Number(x.bBal) || 0,
+          lBal: Number(x.lBal) || 0,
+          tBal: Number(x.tBal) || 0,
           items: (Array.isArray(x.items) ? x.items : []).slice(0, 15).map(function (it) {
             return { d: String(it.d || '').slice(0, 10), n: String(it.n || '').slice(0, 120), a: Number(it.a) || 0, c: String(it.c || '').slice(0, 30) };
           }),
@@ -509,8 +523,11 @@ function doPost(e) {
         const prev = old[k];
         if (prev && prev.dayCount) nh.dayCount = prev.dayCount;
         if (prev && prev.hseq && prev.hseq > (Number(b.seq) || 0)) {
+          const delta = Math.round(((prev.spent || 0) - (nh.spent || 0)) * 100) / 100;
           nh.spent = prev.spent;
           nh.bal = Math.round((nh.given - prev.spent) * 100) / 100;
+          nh.bBal = Math.round((nh.bBal - delta) * 100) / 100;
+          nh.tBal = Math.round((nh.tBal - delta) * 100) / 100;
           nh.items = prev.items;
           nh.hseq = prev.hseq;
         }
