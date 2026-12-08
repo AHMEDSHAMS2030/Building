@@ -123,10 +123,10 @@ const HPAGE = [
   "var l1=el('label','','المبلغ (جنيه)');var a=el('input');a.setAttribute('inputmode','decimal');a.value=vals.a;f.appendChild(l1);f.appendChild(a);",
   "var l2=el('label','','البيان');var nt=el('input');nt.setAttribute('maxlength','120');nt.setAttribute('placeholder','مثال: نظافة السلم');nt.value=vals.n;f.appendChild(l2);f.appendChild(nt);",
   "var l3=el('label','','النوع');var ct=el('select');D.cats.forEach(function(c){var o=el('option','',c);o.value=c;if(c===vals.c)o.selected=true;ct.appendChild(o)});f.appendChild(l3);f.appendChild(ct);",
-  "var l4=el('label','','التاريخ');var dt=el('input');dt.type='date';dt.value=vals.d;f.appendChild(l4);f.appendChild(dt);",
+  "var l4=el('label','','التاريخ');var dt=el('input');dt.type='date';dt.max=td();dt.value=vals.d;f.appendChild(l4);f.appendChild(dt);",
   "var b=el('button','','تسجيل المصروف');b.type='button';f.appendChild(b);var m=el('div','m');if(msg){m.className='m '+msg[0];m.textContent=msg[1]}f.appendChild(m);w.appendChild(f);",
   "b.onclick=function(){var am=parseFloat(en(a.value)),tx=nt.value.trim();vals={a:a.value,n:tx,c:ct.value,d:dt.value};",
-  "if(!(am>0)){m.className='m er';m.textContent='اكتب مبلغاً صحيحاً';return}if(!tx){m.className='m er';m.textContent='اكتب البيان';return}",
+  "if(!(am>0)){m.className='m er';m.textContent='اكتب مبلغاً صحيحاً';return}if(!tx){m.className='m er';m.textContent='اكتب البيان';return}if(dt.value&&dt.value>td()){m.className='m er';m.textContent='لا يمكن اختيار تاريخ لم يأتِ بعد';return}",
   "var sig=am+'|'+tx+'|'+ct.value+'|'+dt.value;if(!pend||pend.sig!==sig)pend={id:rid(),sig:sig};b.disabled=true;b.textContent='جاري الحفظ...';",
   "send({action:'hadd',h:D.k,id:pend.id,amount:am,note:tx,cat:ct.value,date:dt.value||td()}).then(function(j){",
   "if(!j.ok)throw new Error(j.error||'تعذر الحفظ');j.d.k=D.k;D=j.d;pend=null;vals={a:'',n:'',c:'',d:td()};msg=['ok','تم تسجيل المصروف وإرساله لأمين الصندوق'];draw()",
@@ -185,9 +185,11 @@ function sendGreenWA_(message, throwOnError) {
     const code = res.getResponseCode();
     const text = res.getContentText();
     if (code >= 200 && code < 300) return { ok: true, response: text };
+    console.error('Green-API failed HTTP ' + code + ': ' + text.slice(0, 200));
     if (throwOnError) throw new Error('Green-API HTTP ' + code + ': ' + text.slice(0, 180));
     return { ok: false, error: 'HTTP ' + code };
   } catch (err) {
+    console.error('Green-API exception: ' + String(err));
     if (throwOnError) throw err;
     return { ok: false, error: String(err) };
   }
@@ -435,9 +437,9 @@ function doPost(e) {
       if (!(amount > 0) || amount > 20000) throw new Error('المبلغ غير صحيح');
       if (!note) throw new Error('اكتب البيان');
       if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) throw new Error('طلب غير صالح');
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date))
-        ? String(b.date)
-        : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const todayStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date)) ? String(b.date) : todayStr;
+      if (date > todayStr) throw new Error('لا يمكن تسجيل مصروف بتاريخ لم يأتِ بعد (أكبر من تاريخ اليوم)');
 
       const st = load_();
       const seen = {};
